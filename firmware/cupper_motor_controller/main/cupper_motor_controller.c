@@ -5,6 +5,7 @@
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_log.h"
+#include "esp_err.h"
 
 #define PWM_TIMER              LEDC_TIMER_0
 #define PWM_MODE               LEDC_LOW_SPEED_MODE
@@ -64,7 +65,7 @@ static uint32_t speed_to_duty(int speed)
 void motor_controller_init(void)
 {
     gpio_config_t io_conf = {
-        .pin_bit_mask = 0,
+        .pin_bit_mask = 1ULL << MOTOR_STBY,
         .mode = GPIO_MODE_OUTPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
@@ -76,7 +77,8 @@ void motor_controller_init(void)
         io_conf.pin_bit_mask |= (1ULL << motors[i].in2);
     }
 
-    gpio_config(&io_conf);
+    ESP_ERROR_CHECK(gpio_config(&io_conf));
+    ESP_ERROR_CHECK(gpio_set_level(MOTOR_STBY, 0));
 
     ledc_timer_config_t timer_conf = {
         .speed_mode = PWM_MODE,
@@ -86,7 +88,7 @@ void motor_controller_init(void)
         .clk_cfg = LEDC_AUTO_CLK,
     };
 
-    ledc_timer_config(&timer_conf);
+    ESP_ERROR_CHECK(ledc_timer_config(&timer_conf));
 
     for (int i = 0; i < MOTOR_COUNT; i++) {
         ledc_channel_config_t channel_conf = {
@@ -99,12 +101,13 @@ void motor_controller_init(void)
             .hpoint = 0,
         };
 
-        ledc_channel_config(&channel_conf);
+        ESP_ERROR_CHECK(ledc_channel_config(&channel_conf));
 
-        gpio_set_level(motors[i].in1, 0);
-        gpio_set_level(motors[i].in2, 0);
+        ESP_ERROR_CHECK(gpio_set_level(motors[i].in1, 1));
+        ESP_ERROR_CHECK(gpio_set_level(motors[i].in2, 1));
     }
 
+    ESP_ERROR_CHECK(gpio_set_level(MOTOR_STBY, 1));
     ESP_LOGI(TAG, "Motor controller initialized");
 }
 
@@ -131,8 +134,9 @@ void motor_set_speed(motor_id_t motor_id, int speed)
         gpio_set_level(motor->in1, 0);
         gpio_set_level(motor->in2, 1);
     } else {
-        gpio_set_level(motor->in1, 0);
-        gpio_set_level(motor->in2, 0);
+        // TB6612FNG short brake, independent of PWM.
+        gpio_set_level(motor->in1, 1);
+        gpio_set_level(motor->in2, 1);
     }
 
     ledc_set_duty(PWM_MODE, motor->pwm_channel, duty);

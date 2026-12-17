@@ -4,6 +4,8 @@
 
 #include "driver/gpio.h"
 
+#define MOTOR_STBY GPIO_NUM_14  // Shared by both TB6612FNG boards
+
 // Front Left
 #define MOTOR_FL_IN1 GPIO_NUM_4
 #define MOTOR_FL_IN2 GPIO_NUM_5

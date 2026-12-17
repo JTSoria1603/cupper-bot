@@ -1,6 +1,6 @@
 # cupper_motor_controller
 
-ESP-IDF firmware for controlling the **4 DC motors** of the Cupper robot. Implements speed and direction control via PWM (LEDC) and direction pins compatible with L298N-type drivers.
+ESP-IDF firmware for controlling the **4 DC motors** of the Cupper robot. Implements speed and direction control via PWM (LEDC) and direction pins compatible with two TB6612FNG drivers.
 
 ---
 
@@ -46,7 +46,7 @@ cupper_motor_controller/
 Speed is specified as an integer percentage in the range **[-100, 100]**:
 - Positive → forward (`IN1=1, IN2=0`)
 - Negative → reverse (`IN1=0, IN2=1`)
-- Zero → brake (`IN1=0, IN2=0`)
+- Zero → short brake (`IN1=1, IN2=1`)
 
 ---
 
@@ -98,6 +98,13 @@ void app_main(void)
 
 ### Quick Pin Reference
 
+Connect both STBY pins to **GPIO 14** with a pull-down for startup.
+Use one board per axle, channel A for left and B for right.
+Connect VCC to 3.3 V, VM to the motor supply and share ground.
+The controller raises STBY after configuring all four channels.
+
+**Raise the wheels before flashing.** The demo drives all motors at 40% for two seconds on every boot.
+
 | Motor | IN1 | IN2 | PWM |
 |-------|-----|-----|-----|
 | Front Left | GPIO 4 | GPIO 5 | GPIO 6 |
@@ -113,7 +120,7 @@ Requires **ESP-IDF v5.x** configured in your environment.
 
 ```bash
 # From the project root
-idf.py set-target esp32   # adjust for your chip
+idf.py set-target esp32s3
 idf.py build
 idf.py flash monitor
 ```
